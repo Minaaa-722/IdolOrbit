@@ -1,14 +1,17 @@
 {
   "include": [
-      "src/ts/**/*"
+      "src/**/*"
   ],
   "compilerOptions": {
       "module": "ESNext",
       "target": "ESNext",
       "moduleResolution": "node",
+      "jsx": "react-jsx",
       "declaration": true,
       "declarationDir": "build/types",
       "baseUrl": ".",
-      "noImplicitAny": false
+      "noImplicitAny": false,
+      "esModuleInterop": true,
+      "skipLibCheck": true
   }
 }

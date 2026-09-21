@@ -23,9 +23,12 @@
   "devDependencies": {
     "@babel/core": "^7.12.10",
     "@babel/preset-env": "^7.12.11",
+    "@babel/preset-react": "^7.29.7",
     "@commitlint/config-conventional": "^15.0.0",
     "@size-limit/preset-small-lib": "^7.0.3",
     "@types/lodash": "^4.14.172",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.131.0",
     "@typescript-eslint/eslint-plugin": "^5.13.0",
     "@typescript-eslint/parser": "^5.13.0",
@@ -53,6 +56,10 @@
     "html2canvas": "^1.4.1",
     "lodash": "^4.17.21",
     "pietile-eventemitter": "^1.0.1",
-    "three": "^0.143"
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "react-router-dom": "^7.18.4",
+    "three": "^0.143",
+    "zustand": "^5.0.15"
   }
 }

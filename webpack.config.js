@@ -11,16 +11,18 @@ const ESLintPlugin = require('eslint-webpack-plugin')
 // webpack中的所有的配置信息都应该写在module.exports中
 module.exports = {
   devServer: {
-    port: '8088'
+    port: '8088',
+    historyApiFallback: true,
   },
   // 指定入口文件
-  entry: './src/ts/index.ts',
+  entry: './src/ts/index.tsx',
   // 指定打包文件所在目录
   output: {
     // 指定打包文件的目录
     path: path.resolve(__dirname, 'dist'),
     // 打包后文件的文件
     filename: 'bundle.js',
+    publicPath: '/',
     libraryTarget: 'umd',
     // 告诉webpack不使用箭头
     // 默认打包后是一个立即执行的箭头函数，在IE 11中也是无法执行的！
@@ -36,7 +38,7 @@ module.exports = {
     rules: [
       {
         // test指定的是规则生效的文件
-        test: /\.ts$/,
+        test: /\.tsx?$/,
         // 要使用的loader
         // Webpack在加载时是"从后向前"加载！
         use: [
@@ -65,6 +67,7 @@ module.exports = {
                     useBuiltIns: 'usage',
                   },
                 ],
+                '@babel/preset-react',
               ],
             },
           },
