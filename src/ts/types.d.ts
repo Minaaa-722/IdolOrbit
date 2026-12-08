@@ -1,15 +1,24 @@
 /// <reference path="./types.d.ts" />
 
-export interface Schedule {
+interface Activity {
   id: string;
   idolName: string;
   groupName?: string;
   date: string; // YYYY-MM-DD
-  city: string;
-  country: string;
-  lat: number;
-  lng: number;
-  type: 'concert' | 'fanmeeting' | 'event';
   title: string;
   description: string;
 }
+
+export type Schedule = Activity & (
+  | {
+    type: 'concert' | 'fanmeeting' | 'event';
+    city: string;
+    country: string;
+    lat: number;
+    lng: number;
+  }
+  | {
+    type: 'livestream';
+    platform: string;
+  }
+);

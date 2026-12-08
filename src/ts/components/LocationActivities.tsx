@@ -6,6 +6,7 @@ const activityTypes: Record<Schedule['type'], string> = {
   concert: '演唱会',
   fanmeeting: '粉丝见面会',
   event: '公开活动',
+  livestream: '线上直播',
 };
 
 export default function LocationActivities({ location, onClose }: {
@@ -14,8 +15,9 @@ export default function LocationActivities({ location, onClose }: {
 }) {
   const schedules = useStore((state) => state.schedules);
   const filteredSchedules = useStore((state) => state.filteredSchedules);
-  const matchesLocation = (schedule: Schedule) =>
-    schedule.city === location || schedule.country === location;
+  const matchesLocation = (schedule: Schedule) => schedule.type === 'livestream'
+    ? schedule.platform === location
+    : schedule.city === location || schedule.country === location;
   const activities = filteredSchedules.filter(matchesLocation);
 
   const now = new Date();
@@ -44,7 +46,7 @@ export default function LocationActivities({ location, onClose }: {
       <div aria-live="polite">
         {activities.length === 0 ? (
           <p style={styles.secondary}>
-            {schedules.some(matchesLocation) ? '当前筛选条件下没有活动。' : '该地点暂无活动记录。'}
+            {schedules.some(matchesLocation) ? '当前筛选条件下没有活动。' : '暂无活动记录。'}
           </p>
         ) : groups.map(({ title, items }) => (
           <section key={title}>
@@ -54,7 +56,7 @@ export default function LocationActivities({ location, onClose }: {
                 {items.map((item) => (
                   <li key={item.id} style={styles.activity}>
                     <div style={styles.secondary}>
-                      <time dateTime={item.date}>{item.date}</time> · {item.city} · {activityTypes[item.type]}
+                      <time dateTime={item.date}>{item.date}</time> · {item.type === 'livestream' ? item.platform : item.city} · {activityTypes[item.type]}
                     </div>
                     <h4 style={{ margin: '6px 0', fontSize: 15 }}>{item.title}</h4>
                     <div>{item.idolName}{item.groupName && ` · ${item.groupName}`}</div>

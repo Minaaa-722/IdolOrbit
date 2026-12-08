@@ -1,5 +1,5 @@
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Material, Mesh, MeshBasicMaterial, NormalBlending,
+  BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Group, Material, Mesh, MeshBasicMaterial, NormalBlending,
   Object3D,
   Points, PointsMaterial, ShaderMaterial,
   SphereBufferGeometry, Sprite, SpriteMaterial, Texture, TextureLoader, Vector3
@@ -35,6 +35,7 @@ type options = {
     }[]
   }[]
   dom: HTMLElement,
+  onlinePlatforms: string[],
   textures: Record<string, Texture>, // 贴图
   earth: {
     radius: number, // 地球半径
@@ -88,6 +89,7 @@ export default class earth {
   public isRotation: boolean;
   public flyLineArcGroup: Group;
   public readonly locationMarkers: Object3D[] = [];
+  private onlineOrbit: Object3D;
 
   constructor(options: options) {
 
@@ -441,6 +443,8 @@ export default class earth {
     l2.scale.set(1.2, 1.2, 1.2);
     l2.rotateZ(Math.PI / 6);
     this.earthGroup.add(l2);
+    this.onlineOrbit = l2;
+    this.createOnlineNodes(l2, list);
 
     const l3 = line.clone();
     l3.scale.set(0.8, 0.8, 0.8);
@@ -505,6 +509,47 @@ export default class earth {
     }
   }
 
+  private createOnlineNodes(orbit: Object3D, points: number[][]) {
+    const { onlinePlatforms } = this.options;
+    onlinePlatforms.forEach((platform, index) => {
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d');
+      if (!context) return;
+
+      const font = 'bold 32px system-ui, sans-serif';
+      context.font = font;
+      canvas.width = Math.ceil(context.measureText(platform).width) + 36;
+      canvas.height = 82;
+      context.font = font;
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+
+      const center = canvas.width / 2;
+      context.fillStyle = '#16123b';
+      context.fillRect(1, 1, canvas.width - 2, 52);
+      context.strokeStyle = '#a78bfa';
+      context.lineWidth = 2;
+      context.strokeRect(1, 1, canvas.width - 2, 52);
+      context.fillStyle = '#f4edff';
+      context.fillText(platform, center, 28);
+      context.fillStyle = '#a78bfa';
+      context.fillRect(center - 1, 53, 2, 17);
+      context.beginPath();
+      context.arc(center, 71, 8, 0, Math.PI * 2);
+      context.fill();
+
+      const node = new Sprite(new SpriteMaterial({ map: new CanvasTexture(canvas), alphaTest: 0.15 }));
+      const pointIndex = Math.floor((index + 0.5) * (points.length - 1) / onlinePlatforms.length);
+      const [x, y, z] = points[pointIndex];
+      node.position.set(x, y, z);
+      node.center.set(0.5, 1 - 71 / canvas.height);
+      node.scale.set(canvas.width / 11, canvas.height / 11, 1);
+      node.userData.locationName = platform;
+      orbit.add(node);
+      this.locationMarkers.push(node);
+    });
+  }
+
   createFlyLine() {
 
     this.flyLineArcGroup = new Group();
@@ -542,19 +587,21 @@ export default class earth {
     })
   }
 
-  render(isLocationHovered = false) {
+  render(hoveredLocation?: string) {
 
     this.flyLineArcGroup?.userData['flyLineArray']?.forEach(fly => {
       fly.rotation.z += this.options.flyLine.speed; // 调节飞线速度
       if (fly.rotation.z >= fly.flyEndAngle) fly.rotation.z = 0;
     })
 
-    if (this.isRotation && !isLocationHovered) {
+    if (this.isRotation && !hoveredLocation) {
       this.earthGroup.rotation.y += this.options.earth.rotateSpeed;
     }
 
-    this.circleLineList.forEach((e) => {
-      e.rotateY(this.options.satellite.rotateSpeed);
+    this.circleLineList.forEach((orbit) => {
+      if (orbit !== this.onlineOrbit || !this.options.onlinePlatforms.includes(hoveredLocation)) {
+        orbit.rotateY(this.options.satellite.rotateSpeed);
+      }
     });
 
     this.uniforms.time.value =

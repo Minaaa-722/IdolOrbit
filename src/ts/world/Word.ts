@@ -95,7 +95,13 @@ export default class World {
       [startArray.name, ...endArray.map(({ name }) => name)]
     ));
     const data = [...Data];
-    for (const { city, lng, lat } of schedules) {
+    const onlinePlatforms = new Set<string>();
+    for (const schedule of schedules) {
+      if (schedule.type === 'livestream') {
+        onlinePlatforms.add(schedule.platform);
+        continue;
+      }
+      const { city, lng, lat } = schedule;
       if (knownLocations.has(city)) continue;
       knownLocations.add(city);
       data.push({ startArray: { name: city, E: lng, N: lat }, endArray: [] });
@@ -104,16 +110,17 @@ export default class World {
     // 资源加载完成，开始制作地球，注释在new Earth()类型里面
     this.earth = new Earth({
       data,
+      onlinePlatforms: [...onlinePlatforms],
       dom: this.option.dom,
       textures: this.resources.textures,
       earth: {
         radius: 50,
-        rotateSpeed: 0.002,
+        rotateSpeed: 0.001,
         isRotation: true
       },
       satellite: {
         show: true,
-        rotateSpeed: -0.01,
+        rotateSpeed: -0.003,
         size: 1,
         number: 2
       },
@@ -164,7 +171,10 @@ export default class World {
     requestAnimationFrame(this.render.bind(this))
     this.controls && this.controls.update()
     this.renderer.render(this.scene, this.camera)
-    const location = this.isPointerOverCanvas && this.getLocationAt(this.pointer.x, this.pointer.y);
-    this.earth.render(Boolean(location))
+    const location = this.isPointerOverCanvas ? this.getLocationAt(this.pointer.x, this.pointer.y) : undefined;
+    const canvas = this.renderer.domElement;
+    const cursor = location ? 'pointer' : '';
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+    this.earth.render(location)
   }
 }
