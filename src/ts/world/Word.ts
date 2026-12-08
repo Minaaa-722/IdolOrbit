@@ -1,6 +1,6 @@
 import {
   MeshBasicMaterial, PerspectiveCamera,
-  Scene, ShaderMaterial, WebGLRenderer
+  Raycaster, Scene, ShaderMaterial, Vector2, WebGLRenderer
 } from "three";
 import {
   OrbitControls
@@ -28,6 +28,9 @@ export default class World {
   public resources: Resources;
   public option: IWord;
   public earth: Earth;
+  private readonly locationRaycaster = new Raycaster();
+  private readonly pointer = new Vector2();
+  private isPointerOverCanvas = false;
 
 
   constructor(option: IWord) {
@@ -41,6 +44,15 @@ export default class World {
     this.renderer = this.basic.renderer
     this.controls = this.basic.controls
     this.camera = this.basic.camera
+
+    const canvas = this.renderer.domElement;
+    canvas.addEventListener('pointermove', (event) => {
+      this.pointer.set(event.clientX, event.clientY);
+      this.isPointerOverCanvas = event.pointerType !== 'touch';
+    });
+    canvas.addEventListener('pointerleave', () => {
+      this.isPointerOverCanvas = false;
+    });
 
     this.sizes = new Sizes({ dom: option.dom })
 
@@ -99,13 +111,29 @@ export default class World {
 
   }
 
-  /**
-   * 渲染函数
-   */
+  private isLocationHovered() {
+    if (!this.isPointerOverCanvas) return false;
+
+    const bounds = this.renderer.domElement.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return false;
+
+    const x = (this.pointer.x - bounds.left) / bounds.width;
+    const y = (this.pointer.y - bounds.top) / bounds.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return false;
+
+    this.locationRaycaster.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), this.camera);
+    const [marker] = this.locationRaycaster.intersectObjects(this.earth.locationMarkers, false);
+    if (!marker) return false;
+
+    // Ignore locations whose hit point is behind the globe surface.
+    const [surface] = this.locationRaycaster.intersectObject(this.earth.earth, false);
+    return !surface || marker.distance <= surface.distance;
+  }
+
   public render() {
     requestAnimationFrame(this.render.bind(this))
-    this.renderer.render(this.scene, this.camera)
     this.controls && this.controls.update()
-    this.earth && this.earth.render()
+    this.renderer.render(this.scene, this.camera)
+    this.earth.render(this.isLocationHovered())
   }
 }

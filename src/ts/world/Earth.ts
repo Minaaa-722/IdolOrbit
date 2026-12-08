@@ -87,6 +87,7 @@ export default class earth {
   public n: number;
   public isRotation: boolean;
   public flyLineArcGroup: Group;
+  public readonly locationMarkers: Object3D[] = [];
 
   constructor(options: options) {
 
@@ -341,6 +342,7 @@ export default class earth {
       });
 
       const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
+      this.locationMarkers.push(mesh);
       this.markupPoint.add(mesh);
       const LightPillar = createLightPillar({
         radius: this.options.earth.radius,
@@ -359,6 +361,7 @@ export default class earth {
         const lon = obj.E; //经度
         const lat = obj.N; //纬度
         const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
+        this.locationMarkers.push(mesh);
         this.markupPoint.add(mesh);
         const LightPillar = createLightPillar({
           radius: this.options.earth.radius,
@@ -404,6 +407,7 @@ export default class earth {
         sprite.scale.set(len, 3, 1);
         sprite.position.set(p.x * 1.1, p.y * 1.1, p.z * 1.1);
         this.earth.add(sprite);
+        this.locationMarkers.push(sprite);
       }))
     }))
   }
@@ -535,14 +539,14 @@ export default class earth {
     })
   }
 
-  render() {
+  render(isLocationHovered = false) {
 
     this.flyLineArcGroup?.userData['flyLineArray']?.forEach(fly => {
       fly.rotation.z += this.options.flyLine.speed; // 调节飞线速度
       if (fly.rotation.z >= fly.flyEndAngle) fly.rotation.z = 0;
     })
 
-    if (this.isRotation) {
+    if (this.isRotation && !isLocationHovered) {
       this.earthGroup.rotation.y += this.options.earth.rotateSpeed;
     }
 
