@@ -343,6 +343,7 @@ export default class earth {
 
       const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
       this.locationMarkers.push(mesh);
+      mesh.userData.locationName = item.startArray.name;
       this.markupPoint.add(mesh);
       const LightPillar = createLightPillar({
         radius: this.options.earth.radius,
@@ -362,6 +363,7 @@ export default class earth {
         const lat = obj.N; //纬度
         const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
         this.locationMarkers.push(mesh);
+        mesh.userData.locationName = obj.name;
         this.markupPoint.add(mesh);
         const LightPillar = createLightPillar({
           radius: this.options.earth.radius,
@@ -403,6 +405,7 @@ export default class earth {
           transparent: true,
         });
         const sprite = new Sprite(material);
+        sprite.userData.locationName = e.name;
         const len = 5 + (e.name.length - 2) * 2;
         sprite.scale.set(len, 3, 1);
         sprite.position.set(p.x * 1.1, p.y * 1.1, p.z * 1.1);

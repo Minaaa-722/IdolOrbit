@@ -16,6 +16,7 @@ import { Resources } from './Resources';
 // earth 
 import Earth from './Earth'
 import Data from './Data'
+import schedules from '../../data/schedules'
 
 export default class World {
   public basic: Basic;
@@ -46,12 +47,32 @@ export default class World {
     this.camera = this.basic.camera
 
     const canvas = this.renderer.domElement;
+    let press: { id: number; x: number; y: number } | undefined;
+    canvas.addEventListener('pointerdown', (event) => {
+      if (event.isPrimary && event.button === 0) {
+        press = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      }
+    });
     canvas.addEventListener('pointermove', (event) => {
       this.pointer.set(event.clientX, event.clientY);
       this.isPointerOverCanvas = event.pointerType !== 'touch';
+      if (press?.id === event.pointerId && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) {
+        press = undefined;
+      }
     });
     canvas.addEventListener('pointerleave', () => {
       this.isPointerOverCanvas = false;
+    });
+    canvas.addEventListener('pointercancel', () => {
+      press = undefined;
+    });
+    canvas.addEventListener('pointerup', (event) => {
+      if (!press || press.id !== event.pointerId) return;
+      const isClick = Math.hypot(event.clientX - press.x, event.clientY - press.y) <= 5;
+      press = undefined;
+      if (!isClick || !option.onLocationSelect) return;
+      const name = this.getLocationAt(event.clientX, event.clientY);
+      if (name) option.onLocationSelect(name);
     });
 
     this.sizes = new Sizes({ dom: option.dom })
@@ -70,10 +91,19 @@ export default class World {
   }
 
   async createEarth() {
+    const knownLocations = new Set(Data.flatMap(({ startArray, endArray }) =>
+      [startArray.name, ...endArray.map(({ name }) => name)]
+    ));
+    const data = [...Data];
+    for (const { city, lng, lat } of schedules) {
+      if (knownLocations.has(city)) continue;
+      knownLocations.add(city);
+      data.push({ startArray: { name: city, E: lng, N: lat }, endArray: [] });
+    }
 
     // 资源加载完成，开始制作地球，注释在new Earth()类型里面
     this.earth = new Earth({
-      data: Data,
+      data,
       dom: this.option.dom,
       textures: this.resources.textures,
       earth: {
@@ -111,29 +141,30 @@ export default class World {
 
   }
 
-  private isLocationHovered() {
-    if (!this.isPointerOverCanvas) return false;
+  private getLocationAt(clientX: number, clientY: number): string | undefined {
+    if (!this.earth?.earth) return;
 
     const bounds = this.renderer.domElement.getBoundingClientRect();
-    if (!bounds.width || !bounds.height) return false;
+    if (!bounds.width || !bounds.height) return;
 
-    const x = (this.pointer.x - bounds.left) / bounds.width;
-    const y = (this.pointer.y - bounds.top) / bounds.height;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return false;
+    const x = (clientX - bounds.left) / bounds.width;
+    const y = (clientY - bounds.top) / bounds.height;
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
 
     this.locationRaycaster.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), this.camera);
     const [marker] = this.locationRaycaster.intersectObjects(this.earth.locationMarkers, false);
-    if (!marker) return false;
+    if (!marker) return;
 
     // Ignore locations whose hit point is behind the globe surface.
     const [surface] = this.locationRaycaster.intersectObject(this.earth.earth, false);
-    return !surface || marker.distance <= surface.distance;
+    if (!surface || marker.distance <= surface.distance) return marker.object.userData.locationName;
   }
 
   public render() {
     requestAnimationFrame(this.render.bind(this))
     this.controls && this.controls.update()
     this.renderer.render(this.scene, this.camera)
-    this.earth.render(this.isLocationHovered())
+    const location = this.isPointerOverCanvas && this.getLocationAt(this.pointer.x, this.pointer.y);
+    this.earth.render(Boolean(location))
   }
 }
