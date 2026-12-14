@@ -32,6 +32,12 @@ export default class World {
   private readonly locationRaycaster = new Raycaster();
   private readonly pointer = new Vector2();
   private isPointerOverCanvas = false;
+  private highlightedLocations: ReadonlySet<string> | null = null;
+
+  public setHighlightedLocations(locations: ReadonlySet<string> | null) {
+    this.highlightedLocations = locations;
+    this.earth?.setHighlightedLocations(locations);
+  }
 
 
   constructor(option: IWord) {
@@ -131,16 +137,12 @@ export default class World {
           endColor: 0xffffff, // 终点颜色
         },
       },
-      flyLine: {
-        color: 0xf3ae76, // 飞线的颜色
-        flyLineColor: 0xff7714, // 飞行线的颜色
-        speed: 0.004, // 拖尾飞线的速度
-      }
     })
 
     this.scene.add(this.earth.group)
 
     await this.earth.init()
+    this.earth.setHighlightedLocations(this.highlightedLocations);
 
     // 隐藏dom
     const loading = document.querySelector('#loading')
@@ -159,7 +161,8 @@ export default class World {
     if (x < 0 || x > 1 || y < 0 || y > 1) return;
 
     this.locationRaycaster.setFromCamera(new Vector2(x * 2 - 1, 1 - y * 2), this.camera);
-    const [marker] = this.locationRaycaster.intersectObjects(this.earth.locationMarkers, false);
+    const [marker] = this.locationRaycaster.intersectObjects(this.earth.locationMarkers, false)
+      .filter(({ object }) => object.visible);
     if (!marker) return;
 
     // Ignore locations whose hit point is behind the globe surface.

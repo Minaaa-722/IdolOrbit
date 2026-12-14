@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
+import mapLocations from '../world/Data';
 import useStore from '../store/useStore';
 import type { Schedule } from '../types.d';
+
+const mapLocationNames = mapLocations.flatMap(({ startArray, endArray }) =>
+  [startArray.name, ...endArray.map(({ name }) => name)]
+);
 
 const activityTypes: Record<Schedule['type'], string> = {
   concert: '演唱会',
@@ -9,15 +14,32 @@ const activityTypes: Record<Schedule['type'], string> = {
   livestream: '线上直播',
 };
 
-export default function LocationActivities({ location, onClose }: {
-  location: string;
+export default function LocationActivities({ location, onLocationSelect, onClose }: {
+  location: string | null;
+  onLocationSelect: (name: string) => void;
   onClose: () => void;
 }) {
+  const [locationQuery, setLocationQuery] = useState('');
   const schedules = useStore((state) => state.schedules);
   const filteredSchedules = useStore((state) => state.filteredSchedules);
-  const matchesLocation = (schedule: Schedule) => schedule.type === 'livestream'
-    ? schedule.platform === location
-    : schedule.city === location || schedule.country === location;
+  const query = locationQuery.trim().toLowerCase();
+  const locationNames = new Set([
+    ...mapLocationNames,
+    ...schedules.flatMap((item) => item.type === 'livestream' ? [] : [item.city, item.country]),
+  ]);
+  const matchingLocations = query
+    ? [...locationNames].filter((name) => name.toLowerCase().includes(query))
+    : [];
+  const exactMatch = matchingLocations.find((name) => name.toLowerCase() === query);
+  const selectLocation = (name: string) => {
+    onLocationSelect(name);
+    setLocationQuery('');
+  };
+  const matchesLocation = (schedule: Schedule) => location === null || (
+    schedule.type === 'livestream'
+      ? schedule.platform === location
+      : schedule.city === location || schedule.country === location
+  );
   const activities = filteredSchedules.filter(matchesLocation);
 
   const now = new Date();
@@ -38,10 +60,39 @@ export default function LocationActivities({ location, onClose }: {
   ];
 
   return (
-    <aside aria-labelledby="location-activities-title" style={styles.panel}>
+    <aside aria-label="地点搜索和活动" style={styles.panel}>
+      <form style={styles.searchForm} onSubmit={(event) => {
+        event.preventDefault();
+        const match = exactMatch ?? matchingLocations[0];
+        if (match) selectLocation(match);
+      }}>
+        <label htmlFor="location-search" style={styles.searchLabel}>搜索地点</label>
+        <input
+          id="location-search"
+          type="search"
+          value={locationQuery}
+          onChange={(event) => setLocationQuery(event.target.value)}
+          placeholder="输入城市或国家"
+          style={styles.locationSearch}
+        />
+        {matchingLocations.length > 0 && (
+          <ul style={styles.locationResults}>
+            {matchingLocations.map((name) => (
+              <li key={name}>
+                <button type="button" style={styles.locationResult} onClick={() => selectLocation(name)}>
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {query && matchingLocations.length === 0 && <p role="status" style={styles.secondary}>未找到匹配地点</p>}
+      </form>
       <header style={styles.header}>
-        <h2 id="location-activities-title" style={{ margin: 0, fontSize: 20 }}>{location}活动</h2>
-        <button type="button" onClick={onClose} style={styles.close}>关闭</button>
+        <h2 id="location-activities-title" style={{ margin: 0, fontSize: 20 }}>
+          {location ? `${location}活动` : '活动行程'}
+        </h2>
+        {location && <button type="button" onClick={onClose} style={styles.close}>清除地点</button>}
       </header>
       <div aria-live="polite">
         {activities.length === 0 ? (
@@ -73,6 +124,36 @@ export default function LocationActivities({ location, onClose }: {
 }
 
 const styles: Record<string, React.CSSProperties> = {
+  locationSearch: {
+    display: 'block',
+    boxSizing: 'border-box',
+    width: '100%',
+    marginTop: 8,
+    padding: '8px 10px',
+    border: '1px solid #355889',
+    borderRadius: 6,
+    background: '#101b3d',
+    color: '#fff',
+  },
+  locationResults: {
+    listStyle: 'none',
+    padding: 0,
+    margin: '6px 0 0',
+    maxHeight: 150,
+    overflowY: 'auto',
+  },
+  locationResult: {
+    width: '100%',
+    padding: '7px 10px',
+    textAlign: 'left',
+    border: '1px solid #284473',
+    borderRadius: 4,
+    background: '#142849',
+    color: '#eef5ff',
+    cursor: 'pointer',
+  },
+  searchForm: { marginBottom: 12 },
+  searchLabel: { fontSize: 14, fontWeight: 600 },
   panel: {
     position: 'absolute',
     zIndex: 101,

@@ -10,7 +10,11 @@ export default function HomePage() {
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Sidebar />
       <EarthCanvas onLocationSelect={setLocation} />
-      {location && <LocationActivities location={location} onClose={() => setLocation(null)} />}
+      <LocationActivities
+        location={location}
+        onLocationSelect={setLocation}
+        onClose={() => setLocation(null)}
+      />
     </div>
   );
 }

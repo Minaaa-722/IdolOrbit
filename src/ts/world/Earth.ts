@@ -11,7 +11,6 @@ import earthVertex from '../../shaders/earth/vertex.vs';
 import earthFragment from '../../shaders/earth/fragment.fs';
 import { createAnimateLine, createLightPillar, createPointMesh, createWaveMesh, getCirclePoints, lon2xyz } from "../Utils/common";
 import gsap from "gsap";
-import { flyArc } from "../Utils/arc";
 
 export type punctuation = {
   circleColor: number,
@@ -49,11 +48,6 @@ type options = {
     number: number, // 一个圆环几个球
   },
   punctuation: punctuation,
-  flyLine: {
-    color: number, // 飞线的颜色
-    speed: number, // 飞机拖尾线速度
-    flyLineColor: number // 飞行线的颜色
-  },
 }
 type uniforms = {
   glowColor: { value: Color; }
@@ -87,8 +81,21 @@ export default class earth {
   public x: number;
   public n: number;
   public isRotation: boolean;
-  public flyLineArcGroup: Group;
   public readonly locationMarkers: Object3D[] = [];
+  private readonly locationVisuals = new Map<string, Object3D[]>();
+
+  private registerLocationVisuals(location: string, ...objects: Object3D[]) {
+    const visuals = this.locationVisuals.get(location) ?? [];
+    visuals.push(...objects);
+    this.locationVisuals.set(location, visuals);
+  }
+
+  public setHighlightedLocations(locations: ReadonlySet<string> | null) {
+    this.locationVisuals.forEach((objects, location) => {
+      const visible = locations === null || locations.has(location);
+      objects.forEach((object) => { object.visible = visible; });
+    });
+  }
   private onlineOrbit: Object3D;
 
   constructor(options: options) {
@@ -158,7 +165,6 @@ export default class earth {
       await this.createMarkupPoint() // 创建柱状点位
       await this.createSpriteLabel() // 创建标签
       this.createAnimateCircle() // 创建环绕卫星
-      this.createFlyLine() // 创建飞线
 
       this.show()
       resolve()
@@ -359,6 +365,7 @@ export default class earth {
       const WaveMesh = createWaveMesh({ radius, lon, lat, textures: this.options.textures }); //波动光圈
       this.markupPoint.add(WaveMesh);
       this.waveMeshArr.push(WaveMesh);
+      this.registerLocationVisuals(item.startArray.name, mesh, LightPillar, WaveMesh);
 
       await Promise.all(item.endArray.map((obj) => {
         const lon = obj.E; //经度
@@ -379,6 +386,7 @@ export default class earth {
         const WaveMesh = createWaveMesh({ radius, lon, lat, textures: this.options.textures }); //波动光圈
         this.markupPoint.add(WaveMesh);
         this.waveMeshArr.push(WaveMesh);
+        this.registerLocationVisuals(obj.name, mesh, LightPillar, WaveMesh);
       }))
       this.earthGroup.add(this.markupPoint)
     }))
@@ -413,6 +421,7 @@ export default class earth {
         sprite.position.set(p.x * 1.1, p.y * 1.1, p.z * 1.1);
         this.earth.add(sprite);
         this.locationMarkers.push(sprite);
+        this.registerLocationVisuals(e.name, sprite);
       }))
     }))
   }
@@ -546,35 +555,9 @@ export default class earth {
       node.scale.set(canvas.width / 11, canvas.height / 11, 1);
       node.userData.locationName = platform;
       orbit.add(node);
+      this.registerLocationVisuals(platform, node);
       this.locationMarkers.push(node);
     });
-  }
-
-  createFlyLine() {
-
-    this.flyLineArcGroup = new Group();
-    this.flyLineArcGroup.userData['flyLineArray'] = []
-    this.earthGroup.add(this.flyLineArcGroup)
-
-    this.options.data.forEach((cities) => {
-      cities.endArray.forEach(item => {
-
-        // 调用函数flyArc绘制球面上任意两点之间飞线圆弧轨迹
-        const arcline = flyArc(
-          this.options.earth.radius,
-          cities.startArray.E,
-          cities.startArray.N,
-          item.E,
-          item.N,
-          this.options.flyLine
-        );
-
-        this.flyLineArcGroup.add(arcline); // 飞线插入flyArcGroup中
-        this.flyLineArcGroup.userData['flyLineArray'].push(arcline.userData['flyLine'])
-      });
-
-    })
-
   }
 
   show() {
@@ -588,11 +571,6 @@ export default class earth {
   }
 
   render(hoveredLocation?: string) {
-
-    this.flyLineArcGroup?.userData['flyLineArray']?.forEach(fly => {
-      fly.rotation.z += this.options.flyLine.speed; // 调节飞线速度
-      if (fly.rotation.z >= fly.flyEndAngle) fly.rotation.z = 0;
-    })
 
     if (this.isRotation && !hoveredLocation) {
       this.earthGroup.rotation.y += this.options.earth.rotateSpeed;

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useStore from '../store/useStore';
 
 export default function Sidebar() {
+  const [idolQuery, setIdolQuery] = useState('');
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -17,7 +18,9 @@ export default function Sidebar() {
   } = useStore();
 
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
+  const visibleIdols = idolList.filter((name) => name.toLowerCase().includes(idolQuery.trim().toLowerCase()));
   const totalCount = schedules.length;
+  const allIdolsSelected = idolList.length > 0 && idolList.every((name) => selectedIdols.includes(name));
 
   // 计算日期范围：所有行程的最早/最晚日期
   const allDates = schedules.map((s) => s.date).sort();
@@ -65,13 +68,22 @@ export default function Sidebar() {
         <div style={styles.sectionTitle}>筛选</div>
 
         {/* 爱豆筛选 */}
-        <div style={styles.label}>爱豆</div>
+        <label htmlFor="idol-search" style={styles.label}>搜索爱豆</label>
+        <input
+          id="idol-search"
+          type="search"
+          value={idolQuery}
+          onChange={(event) => setIdolQuery(event.target.value)}
+          placeholder="输入爱豆姓名"
+          style={{ ...styles.dateInput, display: 'block', width: '100%', boxSizing: 'border-box', margin: '6px 0 10px' }}
+        />
+        {visibleIdols.length === 0 && <p role="status" style={styles.label}>未找到匹配爱豆</p>}
         <div style={styles.checkboxGroup}>
-          {idolList.map((name) => (
+          {visibleIdols.map((name) => (
             <label key={name} style={styles.checkboxLabel}>
               <input
                 type="checkbox"
-                checked={selectedIdols.length === 0 || selectedIdols.includes(name)}
+                checked={selectedIdols.includes(name)}
                 onChange={() => toggleIdol(name)}
                 style={styles.checkbox}
               />
@@ -79,7 +91,7 @@ export default function Sidebar() {
                 style={{
                   ...styles.checkboxText,
                   color:
-                    selectedIdols.length === 0 || selectedIdols.includes(name)
+                    selectedIdols.includes(name)
                       ? '#fff'
                       : 'rgba(255,255,255,0.4)',
                 }}
@@ -91,20 +103,21 @@ export default function Sidebar() {
           <label style={styles.checkboxLabel}>
             <input
               type="checkbox"
-              checked={selectedIdols.length === 0}
-              onChange={() => setSelectedIdols([])}
+              checked={allIdolsSelected}
+              onChange={(event) => setSelectedIdols(event.target.checked ? idolList : [])}
               style={styles.checkbox}
             />
             <span
               style={{
                 ...styles.checkboxText,
-                color: selectedIdols.length === 0 ? '#fff' : 'rgba(255,255,255,0.4)',
+                color: allIdolsSelected ? '#fff' : 'rgba(255,255,255,0.4)',
               }}
             >
               全部爱豆
             </span>
           </label>
         </div>
+        {selectedIdols.length === 0 && <div style={styles.label}>未选择时显示所有爱豆的活动</div>}
 
         {/* 日期筛选 */}
         <div style={{ ...styles.label, marginTop: 12 }}>日期范围</div>
