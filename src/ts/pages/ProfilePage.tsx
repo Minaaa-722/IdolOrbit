@@ -1,17 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import useFavorites from '../store/useFavorites';
 
 export default function ProfilePage() {
   const navigate = useNavigate();
   const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null');
-  const favorites = JSON.parse(localStorage.getItem('favorites') || '[]') as any[];
-
-  const removeFavorite = (id: string) => {
-    const updated = favorites.filter((f: any) => f.id !== id);
-    localStorage.setItem('favorites', JSON.stringify(updated));
-    // Force re-render
-    window.location.reload();
-  };
+  const { favorites, removeFavorite } = useFavorites();
 
   if (!userInfo) {
     return (
@@ -66,7 +60,7 @@ export default function ProfilePage() {
           <p style={{ color: 'rgba(255,255,255,0.4)' }}>暂无收藏的行程</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {favorites.map((item: any) => (
+            {favorites.map((item) => (
               <div
                 key={item.id}
                 style={{
@@ -80,7 +74,7 @@ export default function ProfilePage() {
                   <div>
                     <h3 style={{ margin: 0, fontSize: 16 }}>{item.title}</h3>
                     <p style={{ margin: '4px 0', fontSize: 13, color: 'rgba(255,255,255,0.6)' }}>
-                      {item.idolName} · {item.date} · {item.city}
+                      {item.idolName} · {item.date} · {item.type === 'livestream' ? item.platform : item.city}
                     </p>
                   </div>
                   <button

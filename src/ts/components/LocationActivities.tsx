@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import mapLocations from '../world/Data';
 import useStore from '../store/useStore';
+import useFavorites from '../store/useFavorites';
 import type { Schedule } from '../types.d';
 
 const mapLocationNames = mapLocations.flatMap(({ startArray, endArray }) =>
@@ -22,6 +23,8 @@ export default function LocationActivities({ location, onLocationSelect, onClose
   const [locationQuery, setLocationQuery] = useState('');
   const schedules = useStore((state) => state.schedules);
   const filteredSchedules = useStore((state) => state.filteredSchedules);
+  const { favorites, toggleFavorite } = useFavorites();
+  const favoriteIds = new Set(favorites.map(({ id }) => id));
   const query = locationQuery.trim().toLowerCase();
   const locationNames = new Set([
     ...mapLocationNames,
@@ -106,6 +109,19 @@ export default function LocationActivities({ location, onLocationSelect, onClose
               <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                 {items.map((item) => (
                   <li key={item.id} style={styles.activity}>
+                    <button
+                      type="button"
+                      aria-label={`收藏 ${item.title}`}
+                      aria-pressed={favoriteIds.has(item.id)}
+                      title={favoriteIds.has(item.id) ? '取消收藏' : '收藏'}
+                      onClick={() => toggleFavorite(item)}
+                      style={{
+                        ...styles.favoriteButton,
+                        color: favoriteIds.has(item.id) ? '#ffcf66' : '#b8c9e5',
+                      }}
+                    >
+                      <span aria-hidden="true">{favoriteIds.has(item.id) ? '★' : '☆'}</span>
+                    </button>
                     <div style={styles.secondary}>
                       <time dateTime={item.date}>{item.date}</time> · {item.type === 'livestream' ? item.platform : item.city} · {activityTypes[item.type]}
                     </div>
@@ -181,6 +197,19 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
   sectionTitle: { fontSize: 14, margin: '18px 0 8px', color: '#8fc5ff' },
-  activity: { padding: 12, marginBottom: 8, borderRadius: 8, background: '#102141', fontSize: 14 },
+  activity: { position: 'relative', padding: '12px 44px 12px 12px', marginBottom: 8, borderRadius: 8, background: '#102141', fontSize: 14 },
+  favoriteButton: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 32,
+    height: 32,
+    border: 0,
+    borderRadius: 4,
+    background: 'transparent',
+    fontSize: 23,
+    lineHeight: 1,
+    cursor: 'pointer',
+  },
   secondary: { color: '#b8c9e5', fontSize: 13, lineHeight: 1.5 },
 };
