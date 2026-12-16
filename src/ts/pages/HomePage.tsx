@@ -1,19 +1,21 @@
-import React, { useState } from 'react';
+import React from 'react';
 import EarthCanvas from '../components/EarthCanvas';
 import Sidebar from '../components/Sidebar';
 import LocationActivities from '../components/LocationActivities';
+import useStore from '../store/useStore';
 
 export default function HomePage() {
-  const [location, setLocation] = useState<string | null>(null);
+  const setSelectedLocation = useStore((state) => state.setSelectedLocation);
+  const location = useStore((state) => state.selectedLocation);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <Sidebar />
-      <EarthCanvas onLocationSelect={setLocation} />
+      <EarthCanvas onLocationSelect={setSelectedLocation} />
       <LocationActivities
         location={location}
-        onLocationSelect={setLocation}
-        onClose={() => setLocation(null)}
+        onLocationSelect={setSelectedLocation}
+        onClose={() => setSelectedLocation(null)}
       />
     </div>
   );

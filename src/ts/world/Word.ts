@@ -18,6 +18,11 @@ import Earth from './Earth'
 import Data from './Data'
 import schedules from '../../data/schedules'
 
+export interface LocationSummary {
+  count: number;
+  date: string | null;
+}
+
 export default class World {
   public basic: Basic;
   public scene: Scene;
@@ -33,10 +38,37 @@ export default class World {
   private readonly pointer = new Vector2();
   private isPointerOverCanvas = false;
   private highlightedLocations: ReadonlySet<string> | null = null;
+  private locationSummaries: ReadonlyMap<string, LocationSummary> = new Map();
+  private pendingFocusLocation: string | null = null;
 
   public setHighlightedLocations(locations: ReadonlySet<string> | null) {
     this.highlightedLocations = locations;
     this.earth?.setHighlightedLocations(locations);
+  }
+
+  public setLocationSummaries(summaries: ReadonlyMap<string, LocationSummary>) {
+    this.locationSummaries = summaries;
+    this.earth?.setLocationSummaries(summaries);
+  }
+
+  public focusLocation(name: string) {
+    this.pendingFocusLocation = name;
+    this.focusPendingLocation();
+  }
+
+  private focusPendingLocation() {
+    if (!this.pendingFocusLocation || !this.earth) return;
+    const name = this.pendingFocusLocation;
+    const schedule = schedules.find((item) => item.type !== 'livestream' && item.city === name)
+      ?? schedules.find((item) => item.type !== 'livestream' && item.country === name);
+    const location = Data.flatMap(({ startArray, endArray }) => [startArray, ...endArray])
+      .find((item) => item.name === name);
+    const longitude = schedule?.type !== 'livestream' && schedule
+      ? schedule.lng
+      : location?.E;
+
+    if (longitude !== undefined) this.earth.focusLongitude(longitude);
+    this.pendingFocusLocation = null;
   }
 
 
@@ -143,6 +175,8 @@ export default class World {
 
     await this.earth.init()
     this.earth.setHighlightedLocations(this.highlightedLocations);
+    this.earth.setLocationSummaries(this.locationSummaries);
+    this.focusPendingLocation();
 
     // 隐藏dom
     const loading = document.querySelector('#loading')

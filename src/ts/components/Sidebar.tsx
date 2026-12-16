@@ -1,6 +1,22 @@
 import React, { useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import useStore from '../store/useStore';
+import type { Schedule } from '../types.d';
+
+const typeOptions: { value: Schedule['type']; label: string }[] = [
+  { value: 'concert', label: '演唱会' },
+  { value: 'fanmeeting', label: '粉丝见面会' },
+  { value: 'event', label: '公开活动' },
+  { value: 'livestream', label: '线上直播' },
+];
+
+function getUpcomingWeek() {
+  const today = new Date();
+  const start = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+  today.setDate(today.getDate() + 6);
+  const end = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
+  return { start, end };
+}
 
 export default function Sidebar() {
   const [idolQuery, setIdolQuery] = useState('');
@@ -9,11 +25,13 @@ export default function Sidebar() {
   const {
     selectedIdols,
     dateRange,
+    selectedTypes,
     filteredSchedules,
     schedules,
     idolList,
     setSelectedIdols,
     setDateRange,
+    setSelectedTypes,
     clearFilters,
   } = useStore();
 
@@ -26,6 +44,8 @@ export default function Sidebar() {
   const allDates = schedules.map((s) => s.date).sort();
   const minDate = allDates[0] || '';
   const maxDate = allDates[allDates.length - 1] || '';
+  const upcomingWeek = getUpcomingWeek();
+  const isUpcomingWeek = dateRange?.start === upcomingWeek.start && dateRange.end === upcomingWeek.end;
 
   const toggleIdol = (name: string) => {
     if (selectedIdols.includes(name)) {
@@ -33,6 +53,14 @@ export default function Sidebar() {
     } else {
       setSelectedIdols([...selectedIdols, name]);
     }
+  };
+
+  const toggleType = (type: Schedule['type']) => {
+    setSelectedTypes(
+      selectedTypes.includes(type)
+        ? selectedTypes.filter((selectedType) => selectedType !== type)
+        : [...selectedTypes, type]
+    );
   };
 
   return (
@@ -121,6 +149,14 @@ export default function Sidebar() {
 
         {/* 日期筛选 */}
         <div style={{ ...styles.label, marginTop: 12 }}>日期范围</div>
+        <button
+          type="button"
+          aria-pressed={isUpcomingWeek}
+          onClick={() => setDateRange(isUpcomingWeek ? null : upcomingWeek)}
+          style={{ ...styles.quickFilter, ...(isUpcomingWeek ? styles.quickFilterActive : {}) }}
+        >
+          未来 7 天
+        </button>
         <div style={styles.dateRow}>
           <input
             type="date"
@@ -151,8 +187,26 @@ export default function Sidebar() {
           />
         </div>
 
+        <div style={{ ...styles.label, marginTop: 12 }}>活动类型</div>
+        <div style={styles.typeFilters}>
+          {typeOptions.map(({ value, label }) => {
+            const active = selectedTypes.includes(value);
+            return (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => toggleType(value)}
+                style={{ ...styles.quickFilter, ...(active ? styles.quickFilterActive : {}) }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
         {/* 清除筛选 */}
-        {(selectedIdols.length > 0 || dateRange !== null) && (
+        {(selectedIdols.length > 0 || dateRange !== null || selectedTypes.length > 0) && (
           <button onClick={clearFilters} style={styles.clearBtn}>
             清除筛选
           </button>
@@ -280,6 +334,25 @@ const styles: Record<string, React.CSSProperties> = {
   dateSep: {
     color: 'rgba(255,255,255,0.3)',
     fontSize: 12,
+  },
+  typeFilters: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  quickFilter: {
+    padding: '6px 9px',
+    border: '1px solid rgba(255,255,255,0.15)',
+    borderRadius: 14,
+    background: 'rgba(255,255,255,0.06)',
+    color: 'rgba(255,255,255,0.7)',
+    cursor: 'pointer',
+    fontSize: 12,
+  },
+  quickFilterActive: {
+    borderColor: 'rgba(64,158,255,0.65)',
+    background: 'rgba(64,158,255,0.22)',
+    color: '#fff',
   },
   clearBtn: {
     width: '100%',

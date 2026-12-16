@@ -23,6 +23,9 @@ export default function LocationActivities({ location, onLocationSelect, onClose
   const [locationQuery, setLocationQuery] = useState('');
   const schedules = useStore((state) => state.schedules);
   const filteredSchedules = useStore((state) => state.filteredSchedules);
+  const selectedIdols = useStore((state) => state.selectedIdols);
+  const selectedTypes = useStore((state) => state.selectedTypes);
+  const dateRange = useStore((state) => state.dateRange);
   const { favorites, toggleFavorite } = useFavorites();
   const favoriteIds = new Set(favorites.map(({ id }) => id));
   const query = locationQuery.trim().toLowerCase();
@@ -61,6 +64,17 @@ export default function LocationActivities({ location, onLocationSelect, onClose
       items: activities.filter((item) => item.date < today).sort((a, b) => b.date.localeCompare(a.date)),
     },
   ];
+  const nextActivity = activities
+    .filter((item) => item.date >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+  const latestActivity = nextActivity ?? activities
+    .slice()
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+  const activeFilters = [
+    ...(selectedIdols.length ? ['艺人'] : []),
+    ...(dateRange ? ['日期'] : []),
+    ...(selectedTypes.length ? ['类型'] : []),
+  ];
 
   return (
     <aside aria-label="地点搜索和活动" style={styles.panel}>
@@ -97,6 +111,17 @@ export default function LocationActivities({ location, onLocationSelect, onClose
         </h2>
         {location && <button type="button" onClick={onClose} style={styles.close}>清除地点</button>}
       </header>
+      {location && (
+        <p style={styles.locationSummary}>
+          当前地点 · {activities.length} 场活动
+          {latestActivity && ` · ${nextActivity ? '最近' : '最近已结束'} ${latestActivity.date}`}
+        </p>
+      )}
+      {activeFilters.length > 0 && (
+        <p style={styles.filterSummary} role="status">
+          已应用筛选：{activeFilters.join('、')}
+        </p>
+      )}
       <div aria-live="polite">
         {activities.length === 0 ? (
           <p style={styles.secondary}>
@@ -128,6 +153,13 @@ export default function LocationActivities({ location, onLocationSelect, onClose
                     <h4 style={{ margin: '6px 0', fontSize: 15 }}>{item.title}</h4>
                     <div>{item.idolName}{item.groupName && ` · ${item.groupName}`}</div>
                     {item.description && <p style={{ ...styles.secondary, marginBottom: 0 }}>{item.description}</p>}
+                    <button
+                      type="button"
+                      onClick={() => selectLocation(item.type === 'livestream' ? item.platform : item.city)}
+                      style={styles.focusButton}
+                    >
+                      {item.type === 'livestream' ? '查看该平台活动' : '定位到地图'}
+                    </button>
                   </li>
                 ))}
               </ul>
@@ -212,4 +244,16 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
   secondary: { color: '#b8c9e5', fontSize: 13, lineHeight: 1.5 },
+  locationSummary: { margin: '8px 0 0', color: '#8fc5ff', fontSize: 12 },
+  filterSummary: { margin: '6px 0 0', color: '#b8c9e5', fontSize: 12 },
+  focusButton: {
+    marginTop: 10,
+    padding: '5px 9px',
+    border: '1px solid #355889',
+    borderRadius: 5,
+    background: '#142849',
+    color: '#c5ddff',
+    cursor: 'pointer',
+    fontSize: 12,
+  },
 };
