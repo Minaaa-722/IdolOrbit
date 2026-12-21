@@ -1,25 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import World from '../world/Word';
 import useStore from '../store/useStore';
-import type { Schedule } from '../types.d';
-
-function getLocationSummaries(schedules: Schedule[]) {
-  const grouped = new Map<string, Schedule[]>();
-  schedules.forEach((schedule) => {
-    const location = schedule.type === 'livestream' ? schedule.platform : schedule.city;
-    const activities = grouped.get(location) ?? [];
-    activities.push(schedule);
-    grouped.set(location, activities);
-  });
-
-  const today = new Date();
-  const todayString = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-  return new Map([...grouped].map(([location, activities]) => {
-    const upcoming = activities.filter(({ date }) => date >= todayString).sort((a, b) => a.date.localeCompare(b.date))[0];
-    const recent = upcoming ?? activities.slice().sort((a, b) => b.date.localeCompare(a.date))[0];
-    return [location, { count: activities.length, date: recent?.date ?? null }];
-  }));
-}
 
 export default function EarthCanvas({ onLocationSelect }: { onLocationSelect: (name: string) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -38,7 +19,6 @@ export default function EarthCanvas({ onLocationSelect }: { onLocationSelect: (n
         ? new Set(filteredSchedules.map((item) => item.type === 'livestream' ? item.platform : item.city))
         : null;
       world.setHighlightedLocations(locations);
-      world.setLocationSummaries(getLocationSummaries(filteredSchedules));
     };
     const initialState = useStore.getState();
     updateMap(initialState);

@@ -18,11 +18,6 @@ import Earth from './Earth'
 import Data from './Data'
 import schedules from '../../data/schedules'
 
-export interface LocationSummary {
-  count: number;
-  date: string | null;
-}
-
 export default class World {
   public basic: Basic;
   public scene: Scene;
@@ -38,17 +33,11 @@ export default class World {
   private readonly pointer = new Vector2();
   private isPointerOverCanvas = false;
   private highlightedLocations: ReadonlySet<string> | null = null;
-  private locationSummaries: ReadonlyMap<string, LocationSummary> = new Map();
   private pendingFocusLocation: string | null = null;
 
   public setHighlightedLocations(locations: ReadonlySet<string> | null) {
     this.highlightedLocations = locations;
     this.earth?.setHighlightedLocations(locations);
-  }
-
-  public setLocationSummaries(summaries: ReadonlyMap<string, LocationSummary>) {
-    this.locationSummaries = summaries;
-    this.earth?.setLocationSummaries(summaries);
   }
 
   public focusLocation(name: string) {
@@ -175,7 +164,6 @@ export default class World {
 
     await this.earth.init()
     this.earth.setHighlightedLocations(this.highlightedLocations);
-    this.earth.setLocationSummaries(this.locationSummaries);
     this.focusPendingLocation();
 
     // 隐藏dom

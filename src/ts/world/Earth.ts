@@ -11,7 +11,6 @@ import earthVertex from '../../shaders/earth/vertex.vs';
 import earthFragment from '../../shaders/earth/fragment.fs';
 import { createAnimateLine, createLightPillar, createPointMesh, createWaveMesh, getCirclePoints, lon2xyz } from "../Utils/common";
 import gsap from "gsap";
-import type { LocationSummary } from './Word';
 
 export type punctuation = {
   circleColor: number,
@@ -84,8 +83,6 @@ export default class earth {
   public isRotation: boolean;
   public readonly locationMarkers: Object3D[] = [];
   private readonly locationVisuals = new Map<string, Object3D[]>();
-  private readonly locationPositions = new Map<string, { position: Vector3; parent: Object3D }>();
-  private readonly locationBadges = new Map<string, Sprite>();
 
   private registerLocationVisuals(location: string, ...objects: Object3D[]) {
     const visuals = this.locationVisuals.get(location) ?? [];
@@ -97,54 +94,6 @@ export default class earth {
     this.locationVisuals.forEach((objects, location) => {
       const visible = locations === null || locations.has(location);
       objects.forEach((object) => { object.visible = visible; });
-    });
-  }
-
-  public setLocationSummaries(summaries: ReadonlyMap<string, LocationSummary>) {
-    this.locationBadges.forEach((badge, location) => {
-      badge.visible = summaries.has(location);
-    });
-
-    summaries.forEach((summary, location) => {
-      const locationPosition = this.locationPositions.get(location);
-      if (!locationPosition) return;
-      const canvas = document.createElement('canvas');
-      canvas.width = 160;
-      canvas.height = 78;
-      const context = canvas.getContext('2d');
-      if (!context) return;
-
-      context.fillStyle = 'rgba(5, 18, 43, 0.94)';
-      context.fillRect(2, 2, canvas.width - 4, canvas.height - 4);
-      context.strokeStyle = '#65b9ff';
-      context.lineWidth = 3;
-      context.strokeRect(2, 2, canvas.width - 4, canvas.height - 4);
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillStyle = '#ffffff';
-      context.font = 'bold 31px system-ui, sans-serif';
-      context.fillText(`${summary.count} 场`, canvas.width / 2, 27);
-      context.fillStyle = '#a9d8ff';
-      context.font = '23px system-ui, sans-serif';
-      context.fillText(summary.date ? summary.date.slice(5) : '', canvas.width / 2, 58);
-
-      let badge = this.locationBadges.get(location);
-      if (!badge) {
-        badge = new Sprite(new SpriteMaterial({ transparent: true, depthTest: true }));
-        this.locationBadges.set(location, badge);
-        locationPosition.parent.add(badge);
-        this.registerLocationVisuals(location, badge);
-      }
-      const material = badge.material as SpriteMaterial;
-      material.map?.dispose();
-      material.map = new CanvasTexture(canvas);
-      material.needsUpdate = true;
-      const position = locationPosition.position.clone();
-      if (locationPosition.parent === this.earthGroup) position.multiplyScalar(1.17);
-      else position.x += 8;
-      badge.position.copy(position);
-      badge.scale.set(12, 6, 1);
-      badge.visible = true;
     });
   }
 
@@ -417,10 +366,6 @@ export default class earth {
       });
 
       const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
-      this.locationPositions.set(item.startArray.name, {
-        position: lon2xyz(radius * 1.001, lon, lat),
-        parent: this.earthGroup,
-      });
       this.locationMarkers.push(mesh);
       mesh.userData.locationName = item.startArray.name;
       this.markupPoint.add(mesh);
@@ -442,10 +387,6 @@ export default class earth {
         const lon = obj.E; //经度
         const lat = obj.N; //纬度
         const mesh = createPointMesh({ radius, lon, lat, material: this.punctuationMaterial }); //光柱底座矩形平面
-        this.locationPositions.set(obj.name, {
-          position: lon2xyz(radius * 1.001, lon, lat),
-          parent: this.earthGroup,
-        });
         this.locationMarkers.push(mesh);
         mesh.userData.locationName = obj.name;
         this.markupPoint.add(mesh);
@@ -630,7 +571,6 @@ export default class earth {
       node.scale.set(canvas.width / 11, canvas.height / 11, 1);
       node.userData.locationName = platform;
       orbit.add(node);
-      this.locationPositions.set(platform, { position: node.position.clone(), parent: orbit });
       this.registerLocationVisuals(platform, node);
       this.locationMarkers.push(node);
     });
