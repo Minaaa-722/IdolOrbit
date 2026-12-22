@@ -31,7 +31,7 @@ export default function LocationActivities({ location, onLocationSelect, onClose
   const query = locationQuery.trim().toLowerCase();
   const locationNames = new Set([
     ...mapLocationNames,
-    ...schedules.flatMap((item) => item.type === 'livestream' ? [] : [item.city, item.country]),
+    ...schedules.flatMap((item) => item.type === 'livestream' ? [item.platform] : [item.city, item.country]),
   ]);
   const matchingLocations = query
     ? [...locationNames].filter((name) => name.toLowerCase().includes(query))
@@ -89,7 +89,7 @@ export default function LocationActivities({ location, onLocationSelect, onClose
           type="search"
           value={locationQuery}
           onChange={(event) => setLocationQuery(event.target.value)}
-          placeholder="输入城市或国家"
+          placeholder="输入城市、国家或线上平台"
           style={styles.locationSearch}
         />
         {matchingLocations.length > 0 && (
